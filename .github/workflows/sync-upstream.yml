@@ -19,7 +19,7 @@ jobs:
           set -e
           git clone --bare https://github.com/Water-Run/deepseek-harness-uncensored.git upstream.git
           cd upstream.git
-          git push "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" '+refs/heads/*:refs/heads/*' '+refs/tags/*:refs/tags/*'
+          git push "https://samir2015dzh:${GH_TOKEN}@github.com/${{ github.repository }}.git" '+refs/heads/*:refs/heads/*' '+refs/tags/*:refs/tags/*'
 
       - name: Sync fork samir2015dzh/deepseek-harness-uncensored via merge-upstream
         env:
