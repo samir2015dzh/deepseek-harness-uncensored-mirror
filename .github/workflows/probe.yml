@@ -1,0 +1,24 @@
+name: Probe token
+
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: API check with SYNC_TOKEN (status only)
+        env:
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+        run: |
+          echo "token length: ${#GH_TOKEN}"
+          case "$GH_TOKEN" in
+            github_pat_*) echo "prefix: github_pat_ (fine-grained)" ;;
+            ghp_*) echo "prefix: ghp_ (classic)" ;;
+            *) echo "prefix: OTHER" ;;
+          esac
+          s1=$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" https://api.github.com/repos/samir2015dzh/deepseek-harness-uncensored-mirror)
+          echo "GET mirror repo: HTTP ${s1}"
+          s2=$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" https://api.github.com/repos/samir2015dzh/deepseek-harness-uncensored)
+          echo "GET fork repo: HTTP ${s2}"
+          git ls-remote "https://samir2015dzh:${GH_TOKEN}@github.com/samir2015dzh/deepseek-harness-uncensored-mirror.git" HEAD && echo "git ls-remote OK" || echo "git ls-remote FAILED"
