@@ -1,4 +1,4 @@
-name: Probe token
+name: Probe token 2
 
 on:
   workflow_dispatch:
@@ -7,18 +7,22 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - name: API check with SYNC_TOKEN (status only)
+      - name: Isolate token capabilities (status only)
         env:
           GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
         run: |
-          echo "token length: ${#GH_TOKEN}"
-          case "$GH_TOKEN" in
-            github_pat_*) echo "prefix: github_pat_ (fine-grained)" ;;
-            ghp_*) echo "prefix: ghp_ (classic)" ;;
-            *) echo "prefix: OTHER" ;;
-          esac
-          s1=$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" https://api.github.com/repos/samir2015dzh/deepseek-harness-uncensored-mirror)
-          echo "GET mirror repo: HTTP ${s1}"
-          s2=$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" https://api.github.com/repos/samir2015dzh/deepseek-harness-uncensored)
-          echo "GET fork repo: HTTP ${s2}"
-          git ls-remote "https://samir2015dzh:${GH_TOKEN}@github.com/samir2015dzh/deepseek-harness-uncensored-mirror.git" HEAD && echo "git ls-remote OK" || echo "git ls-remote FAILED"
+          b=$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer ${GH_TOKEN}" https://api.github.com/user)
+          echo "API /user Bearer: HTTP ${b}"
+          t=$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: token ${GH_TOKEN}" https://api.github.com/repos/samir2015dzh/deepseek-harness-uncensored-mirror)
+          echo "API mirror repo token-scheme: HTTP ${t}"
+          git init -q p && cd p && git config user.email probe@example.com && git config user.name probe && echo probe > probe.txt && git add . && git commit -qm probe
+          if git push "https://samir2015dzh:${GH_TOKEN}@github.com/samir2015dzh/deepseek-harness-uncensored-mirror.git" HEAD:refs/heads/probe-branch 2>push.err; then
+            echo "trivial git push: OK"
+            git push "https://samir2015dzh:${GH_TOKEN}@github.com/samir2015dzh/deepseek-harness-uncensored-mirror.git" :refs/heads/probe-branch 2>/dev/null && echo "probe branch cleaned"
+          else
+            echo "trivial git push: FAILED"
+            cat push.err
+          fi
+          cd ..
+          m=$(curl -sS -o /dev/null -w '%{http_code}' -X POST -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" https://api.github.com/repos/samir2015dzh/deepseek-harness-uncensored/merge-upstream -d '{"branch":"main"}')
+          echo "merge-upstream fork: HTTP ${m}"
